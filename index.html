@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Performans Ödevi AI</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+            background: #0d0d0d;
+            color: #ececec;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .header {
+            background: #1a1a1a;
+            border-bottom: 1px solid #2d2d2d;
+            padding: 16px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        
+        .logo {
+            font-size: 20px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            color: transparent;
+        }
+        
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background: #10a37f;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .chat-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px;
+        }
+        
+        .message-row {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 24px;
+            animation: fadeIn 0.4s;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .message-row.user {
+            flex-direction: row-reverse;
+        }
+        
+        .avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            position: relative;
+            background: #5a5a5a;
+        }
+        
+        .avatar::before {
+            content: '';
+            position: absolute;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            top: 4px;
+            left: 4px;
+        }
+        
+        .avatar.user::before {
+            background: #e5e5e5;
+        }
+        
+        .avatar.ai::before {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .message-content {
+            background: #2d2d30;
+            padding: 16px 20px;
+            border-radius: 12px;
+            max-width: 70%;
+            line-height: 1.6;
+            white-space: pre-wrap;
+        }
+        
+        .message-row.ai .message-content {
+            background: #1a1a1a;
+            border: 1px solid #2d2d2d;
+        }
+        
+        .input-area {
+            background: #1a1a1a;
+            border-top: 1px solid #2d2d2d;
+            padding: 20px;
+        }
+        
+        .input-wrapper {
+            max-width: 800px;
+            margin: 0 auto;
+            background: #2d2d30;
+            border-radius: 12px;
+            display: flex;
+            align-items: flex-end;
+            gap: 10px;
+            padding: 8px;
+            border: 1px solid #404040;
+        }
+        
+        .input-wrapper:focus-within {
+            border-color: #667eea;
+        }
+        
+        #userInput {
+            flex: 1;
+            background: transparent;
+            border: none;
+            padding: 10px;
+            color: #ececec;
+            font-size: 15px;
+            outline: none;
+            font-family: inherit;
+            resize: none;
+            max-height: 150px;
+        }
+        
+        #userInput::placeholder {
+            color: #8e8ea0;
+        }
+        
+        #sendBtn {
+            padding: 10px 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        
+        #sendBtn:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+        
+        #sendBtn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .typing {
+            display: flex;
+            gap: 6px;
+            padding: 10px;
+        }
+        
+        .typing-dot {
+            width: 8px;
+            height: 8px;
+            background: #667eea;
+            border-radius: 50%;
+            animation: typing 1.4s infinite;
+        }
+        
+        .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+        
+        @keyframes typing {
+            0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+            30% { transform: translateY(-8px); opacity: 1; }
+        }
+        
+        .chat-container::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        .chat-container::-webkit-scrollbar-track {
+            background: #0d0d0d;
+        }
+        
+        .chat-container::-webkit-scrollbar-thumb {
+            background: #404040;
+            border-radius: 4px;
+        }
+        
+        .welcome {
+            text-align: center;
+            padding: 60px 20px;
+        }
+        
+        .welcome h1 {
+            font-size: 32px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+        
+        .welcome p {
+            color: #8e8ea0;
+            font-size: 16px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="logo">Performans Ödevi AI</div>
+        <div class="status-dot"></div>
+    </div>
+    
+    <div class="chat-container" id="chatContainer">
+        <div class="welcome">
+            <h1>Merhaba!</h1>
+            <p>Performans ödevlerinizde size yardımcı olmak için buradayım.</p>
+        </div>
+    </div>
+    
+    <div class="input-area">
+        <div class="input-wrapper">
+            <textarea 
+                id="userInput" 
+                placeholder="Bir şeyler sorun..." 
+                rows="1"
+            ></textarea>
+            <button id="sendBtn">Gönder</button>
+        </div>
+    </div>
+
+    <script>
+        const GROQ_API_KEY = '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';
+        const chatContainer = document.getElementById('chatContainer');
+        const userInput = document.getElementById('userInput');
+        const sendBtn = document.getElementById('sendBtn');
+        
+        let conversationHistory = [];
+        
+        userInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+        
+        userInput.addEventListener('input', function() {
+            this.style.height = 'auto';
+            this.style.height = this.scrollHeight + 'px';
+        });
+        
+        sendBtn.addEventListener('click', sendMessage);
+        
+        async function sendMessage() {
+            const message = userInput.value.trim();
+            if (!message || sendBtn.disabled) return;
+            
+            const welcome = chatContainer.querySelector('.welcome');
+            if (welcome) welcome.remove();
+            
+            addMessage(message, 'user');
+            conversationHistory.push({
+                role: 'user',
+                content: message
+            });
+            
+            userInput.value = '';
+            userInput.style.height = 'auto';
+            sendBtn.disabled = true;
+            
+            const typingDiv = createTyping();
+            chatContainer.appendChild(typingDiv);
+            scrollToBottom();
+            
+            try {
+                const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer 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'
+                    },
+                    body: JSON.stringify({
+                        model: 'llama-3.3-70b-versatile',
+                        messages: [
+                            {
+                                role: 'system',
+                                content: 'Sen Türkçe konuşan yardımsever bir ödev asistanısın. Öğrencilere performans ödevleri konusunda yardımcı oluyorsun. Cevaplarını açık, detaylı ve yapıcı ver. Her soruya farklı ve özel cevaplar ver.'
+                            },
+                            ...conversationHistory
+                        ],
+                        temperature: 0.8,
+                        max_tokens: 500
+                    })
+                });
+                
+                typingDiv.remove();
+                
+                if (!response.ok) {
+                    throw new Error(`API Error: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                const aiText = data.choices[0].message.content.trim();
+                
+                conversationHistory.push({
+                    role: 'assistant',
+                    content: aiText
+                });
+                
+                addMessage(aiText, 'ai');
+                
+            } catch (error) {
+                typingDiv.remove();
+                console.error('Hata:', error);
+                addMessage('Üzgünüm, bir hata oluştu. Lütfen tekrar deneyin.', 'ai');
+            }
+            
+            sendBtn.disabled = false;
+            userInput.focus();
+        }
+        
+        function addMessage(text, type) {
+            const row = document.createElement('div');
+            row.className = `message-row ${type}`;
+            
+            const avatar = document.createElement('div');
+            avatar.className = `avatar ${type}`;
+            
+            const content = document.createElement('div');
+            content.className = 'message-content';
+            content.textContent = text;
+            
+            row.appendChild(avatar);
+            row.appendChild(content);
+            chatContainer.appendChild(row);
+            scrollToBottom();
+        }
+        
+        function createTyping() {
+            const row = document.createElement('div');
+            row.className = 'message-row ai';
+            
+            const avatar = document.createElement('div');
+            avatar.className = 'avatar ai';
+            
+            const typing = document.createElement('div');
+            typing.className = 'typing';
+            typing.innerHTML = '<div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>';
+            
+            row.appendChild(avatar);
+            row.appendChild(typing);
+            return row;
+        }
+        
+        function scrollToBottom() {
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+        
+        console.log('✅ Groq AI Hazır - Llama 3.3 70B Model');
+    </script>
+</body>
+</html>
